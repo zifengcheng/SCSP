@@ -1,9 +1,6 @@
 # SCSP
 
-SCSP builds a single embedding for a long document by using semantic
-compression prompts to identify informative tokens before pooling. It is
-training-free and composes with standard mean pooling, Echo, and Hierarchical
-Token Prepending (HTP).
+SCSP builds a single embedding for a long document by using semantic compression prompts to identify informative tokens before pooling.
 
 ## How It Works
 
