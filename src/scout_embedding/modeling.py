@@ -11,14 +11,20 @@ from transformers import AutoModel, AutoTokenizer
 
 from .attention_scoring import SemanticCompressionAttentionCollector, decoder_backbone
 from .baselines.echo import build_echo_input
-from .baselines.htp import HTPRewirer, build_htp_layout, ensure_htp_tokens
+from .baselines.htp import (
+    HTPRewirer,
+    build_htp_layout,
+    ensure_htp_tokens,
+    htp_prefix,
+    htp_text_piece,
+)
 from .chunking import (
     TokenChunk,
     fixed_token_chunks,
     sentence_budget_chunks,
-    sentence_token_units,
     truncate_chunks,
 )
+from .compatibility import expanded_sdpa_kv
 from .config import ExperimentConfig
 from .input_construction import (
     ScoutInput,
@@ -41,12 +47,14 @@ def resolve_dtype(name: str, device: torch.device) -> torch.dtype:
 
 class HiddenCapture:
     def __init__(self, model, layer_index: int):
-        layers = decoder_backbone(model).layers
+        backbone = decoder_backbone(model)
+        layers = backbone.layers
         resolved = len(layers) + layer_index if layer_index < 0 else layer_index
         if not 0 <= resolved < len(layers):
             raise ValueError(f"readout layer {layer_index} is outside {len(layers)} layers")
         self.hidden: torch.Tensor | None = None
-        self.handle = layers[resolved].register_forward_hook(self._hook)
+        target = backbone.norm if layer_index == -1 else layers[resolved]
+        self.handle = target.register_forward_hook(self._hook)
 
     def _hook(self, _module, _inputs, output):
         self.hidden = (output[0] if isinstance(output, tuple) else output).detach()
@@ -65,6 +73,8 @@ class EncoderStats:
     physical_tokens: int = 0
     retained_tokens: int = 0
     chunks: int = 0
+    physical_tokens_max: int = 0
+    htp_text_piece_tokens: int = 0
 
     def as_dict(self) -> dict[str, float]:
         denominator = max(self.documents, 1)
@@ -72,8 +82,10 @@ class EncoderStats:
             "documents": self.documents,
             "body_tokens_avg": self.body_tokens / denominator,
             "physical_tokens_avg": self.physical_tokens / denominator,
+            "physical_tokens_max": self.physical_tokens_max,
             "retained_fraction": self.retained_tokens / max(self.body_tokens, 1),
             "chunks_per_document": self.chunks / denominator,
+            "htp_text_piece_tokens_avg": self.htp_text_piece_tokens / denominator,
         }
 
 
@@ -154,13 +166,14 @@ class LongContextEmbeddingEncoder:
         else:
             attention = torch.ones_like(ids)
         self.capture.clear()
-        self.model(
-            input_ids=ids,
-            attention_mask=attention,
-            position_ids=positions,
-            use_cache=False,
-            return_dict=True,
-        )
+        with expanded_sdpa_kv(self.device):
+            self.model(
+                input_ids=ids,
+                attention_mask=attention,
+                position_ids=positions,
+                use_cache=False,
+                return_dict=True,
+            )
         if self.capture.hidden is None:
             raise RuntimeError("readout hook did not capture hidden states")
         return self.capture.hidden
@@ -184,13 +197,14 @@ class LongContextEmbeddingEncoder:
             attention[row, :length] = 1
         positions = torch.arange(maximum, device=self.device).unsqueeze(0).expand_as(ids)
         self.capture.clear()
-        self.model(
-            input_ids=ids,
-            attention_mask=attention,
-            position_ids=positions,
-            use_cache=False,
-            return_dict=True,
-        )
+        with expanded_sdpa_kv(self.device):
+            self.model(
+                input_ids=ids,
+                attention_mask=attention,
+                position_ids=positions,
+                use_cache=False,
+                return_dict=True,
+            )
         if self.capture.hidden is None:
             raise RuntimeError("readout hook did not capture hidden states")
         return self.capture.hidden
@@ -203,9 +217,7 @@ class LongContextEmbeddingEncoder:
             ids.append(bos)
             mask.append(False)
         if instruction:
-            prefix = self.tokenizer.encode(
-                f"{instruction} Text: ", add_special_tokens=False
-            )
+            prefix = self.tokenizer.encode(f"{instruction} Text:", add_special_tokens=False)
             ids.extend(prefix)
             mask.extend([False] * len(prefix))
         body = self._body_ids(text)
@@ -238,20 +250,25 @@ class LongContextEmbeddingEncoder:
                 self._record(layout, sum(layout.body_mask))
         return torch.stack(embeddings).numpy()
 
-    def _echo_layout(self, text: str, instruction: str = "") -> ScoutInput:
-        body = self._body_ids(text)
+    def _echo_layout(
+        self, text: str, instruction: str = "", body_ids: list[int] | None = None
+    ) -> ScoutInput:
+        body = self._body_ids(text) if body_ids is None else body_ids
         if instruction:
             prefix = self.tokenizer.encode(
-                f"{instruction} Query: ", add_special_tokens=False
-            )
+                self.config.evaluation.echo_query_instruction, add_special_tokens=False
+            ) + self.tokenizer.encode(" Query: ", add_special_tokens=False)
             separator = self.tokenizer.encode(" Query again: ", add_special_tokens=False)
         else:
-            prefix, separator = [], []
+            prefix = self.tokenizer.encode(" ", add_special_tokens=False)
+            separator = []
         return build_echo_input(
             body,
             bos_token_id=self.tokenizer.bos_token_id,
             instruction_token_ids=prefix,
             repetition_separator_ids=separator,
+            closing_token_ids=self.tokenizer.encode(" ", add_special_tokens=False),
+            eos_token_id=getattr(self.tokenizer, "eos_token_id", None),
         )
 
     @torch.inference_mode()
@@ -290,7 +307,7 @@ class LongContextEmbeddingEncoder:
         if parent == "echo":
             # Preserve the complete Echo input, then append SCOUT prompts.
             body = [token for chunk in chunks for token in chunk.token_ids]
-            echo_input = build_echo_input(body, bos_token_id=self.tokenizer.bos_token_id)
+            echo_input = self._echo_layout(text, body_ids=body)
             ids = list(echo_input.input_ids)
             body_mask = list(echo_input.body_mask)
             prompt_mask = list(echo_input.compression_prompt_mask)
@@ -325,7 +342,7 @@ class LongContextEmbeddingEncoder:
                 tuple(body_mask),
                 tuple(prompt_mask),
                 tuple(spans),
-                second_start,
+                echo_input.common_prefix_end,
             )
         raise ValueError(f"unknown SCOUT parent: {parent}")
 
@@ -360,20 +377,18 @@ class LongContextEmbeddingEncoder:
 
     def _htp_layout(self, text: str, use_scout: bool, instruction: str = ""):
         htp = self.config.htp
-        units = sentence_token_units(
-            text, self.tokenizer, model_name=self.config.scout.sentence_splitter
-        )
-        blocks = [
-            [
-                token
-                for unit in units[start : start + htp.sentences_per_block]
-                for token in unit
-            ]
-            for start in range(0, len(units), htp.sentences_per_block)
-        ]
         if self._htp_tokens is None:
-            self._htp_tokens = ensure_htp_tokens(self.tokenizer, self.model)
+            self._htp_tokens = ensure_htp_tokens(
+                self.tokenizer, self.model, seed=htp.slot_seed
+            )
         pst, bpst = self._htp_tokens
+        piece = htp_text_piece(
+            text,
+            self.tokenizer,
+            pst,
+            htp.sentences_per_block,
+            model_name=self.config.scout.sentence_splitter,
+        )
         compression_prompt = (
             self.tokenizer.encode(
                 self.config.scout.compression_prompt, add_special_tokens=False
@@ -381,16 +396,8 @@ class LongContextEmbeddingEncoder:
             if use_scout
             else None
         )
-        leading = None
-        if instruction:
-            leading = []
-            if self.tokenizer.bos_token_id is not None:
-                leading.append(self.tokenizer.bos_token_id)
-            leading.extend(
-                self.tokenizer.encode(f"{instruction} Text: ", add_special_tokens=False)
-            )
         return build_htp_layout(
-            blocks,
+            [],
             bos_token_id=self.tokenizer.bos_token_id,
             pst_token_id=pst,
             bpst_token_id=bpst,
@@ -398,7 +405,11 @@ class LongContextEmbeddingEncoder:
             scout_chunk_size=self.config.scout.chunk_size if use_scout else None,
             compression_prompt_token_ids=compression_prompt,
             anchor_tokens=self.config.scout.prompt_anchor_tokens,
-            leading_token_ids=leading,
+            leading_token_ids=htp_prefix(
+                self.tokenizer, instruction, htp.instruction_prefix_mode
+            ),
+            text_piece_token_ids=piece,
+            eos_token_id=getattr(self.tokenizer, "eos_token_id", None),
         )
 
     @torch.inference_mode()
@@ -417,6 +428,7 @@ class LongContextEmbeddingEncoder:
                 htp_layout = self._htp_layout(text, use_scout, instruction)
                 rewirer.set_layout(htp_layout)
                 layout = htp_layout.model_input
+                self.stats.htp_text_piece_tokens += htp_layout.text_piece_tokens
                 if use_scout:
                     positions = continuous_position_ids(len(layout.input_ids), self.device)
                     collector = SemanticCompressionAttentionCollector(
@@ -479,5 +491,8 @@ class LongContextEmbeddingEncoder:
         self.stats.documents += 1
         self.stats.body_tokens += sum(layout.body_mask)
         self.stats.physical_tokens += len(layout.input_ids)
+        self.stats.physical_tokens_max = max(
+            self.stats.physical_tokens_max, len(layout.input_ids)
+        )
         self.stats.retained_tokens += retained
         self.stats.chunks += len(layout.chunks)

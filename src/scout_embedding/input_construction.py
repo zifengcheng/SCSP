@@ -112,29 +112,28 @@ def build_prompt_isolation_mask(
     prompt_mask = torch.tensor(
         layout.compression_prompt_mask, device=device, dtype=torch.bool
     )
-    body = torch.tensor(layout.body_mask, device=device, dtype=torch.bool)
 
     # Semantic compression prompts are invisible to all real-text rows.
-    allowed[body, :] &= ~prompt_mask.unsqueeze(0)
+    allowed[~prompt_mask, :] &= ~prompt_mask.unsqueeze(0)
 
-    cumulative_body = torch.zeros(length, dtype=torch.bool, device=device)
+    cumulative_context = torch.zeros(length, dtype=torch.bool, device=device)
     for span in layout.chunks:
         current = torch.zeros(length, dtype=torch.bool, device=device)
         candidate_positions = span.candidate_positions or tuple(
             range(span.body_start, span.body_end)
         )
         current[list(candidate_positions)] = True
-        cumulative_body |= current
+        if span.context_positions:
+            current[list(span.context_positions)] = True
+        cumulative_context |= current
         # Isolate the full prompt, not only its final anchor token.
         prompt_start = span.prompt_start
         prompt_end = span.anchor_end
-        visible_body = current if scope == "local" else cumulative_body
+        visible_body = current if scope == "local" else cumulative_context
         for row in range(prompt_start, prompt_end):
             allowed[row, :] = False
             allowed[row, : layout.common_prefix_end] = True
             allowed[row, visible_body] = True
-            if span.context_positions:
-                allowed[row, list(span.context_positions)] = True
             allowed[row, prompt_start : row + 1] = True
 
     additive = torch.full((length, length), minimum, dtype=dtype, device=device)

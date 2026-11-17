@@ -17,7 +17,8 @@ def scaled_dot_product_logits(query: torch.Tensor, key: torch.Tensor) -> torch.T
         raise ValueError("query and key must have shape [heads, positions, head_dim]")
     if query.shape[0] != key.shape[0] or query.shape[-1] != key.shape[-1]:
         raise ValueError("query and key head dimensions must match")
-    return query.float() @ key.float().transpose(-2, -1) / math.sqrt(query.shape[-1])
+    with torch.autocast(device_type=query.device.type, enabled=False):
+        return query.float() @ key.float().transpose(-2, -1) / math.sqrt(query.shape[-1])
 
 
 def _strongest_attention(logits: torch.Tensor) -> torch.Tensor:
@@ -105,7 +106,7 @@ class SemanticCompressionAttentionCollector:
     def _query_hook(self, layer: int):
         def hook(_module, _inputs, output):
             self._queries[layer] = [
-                output[0, span.anchor_start : span.anchor_end].detach()
+                output[0, span.anchor_start : span.anchor_end].detach().clone()
                 for span in self.chunks
             ]
 
@@ -125,7 +126,7 @@ class SemanticCompressionAttentionCollector:
         config = backbone.config
         q_heads = int(config.num_attention_heads)
         kv_heads = int(getattr(config, "num_key_value_heads", q_heads))
-        head_dim = int(getattr(config, "head_dim", config.hidden_size // q_heads))
+        head_dim = int(getattr(config, "head_dim", None) or config.hidden_size // q_heads)
         groups = q_heads // kv_heads
         positions = self.position_ids
         rotary = getattr(backbone, "rotary_emb", None)

@@ -67,12 +67,18 @@ class HTPConfig:
     sentences_per_block: int = 1
     rewiring_start: int = 1
     rewiring_end: int = 7
+    instruction_prefix_mode: str = "legacy_append_text"
+    slot_seed: int = 0
 
     def __post_init__(self) -> None:
         if self.sentences_per_block < 1:
             raise ValueError("sentences_per_block must be positive")
         if not 0 <= self.rewiring_start < self.rewiring_end:
             raise ValueError("HTP rewiring range must be non-empty")
+        if self.instruction_prefix_mode not in {"legacy_append_text", "literal"}:
+            raise ValueError("invalid HTP instruction prefix mode")
+        if self.slot_seed < 0:
+            raise ValueError("HTP slot_seed must be non-negative")
 
 
 @dataclass(frozen=True)
@@ -84,6 +90,7 @@ class EvaluationConfig:
         "NarrativeQA",
     )
     query_instruction: str = "Retrieve the relevant document"
+    echo_query_instruction: str = "Retrieve relevant document."
     batch_size: int = 1
     query_batch_size: int = 16
     output_dir: str = "results/scout"
@@ -114,10 +121,13 @@ class ExperimentConfig:
     @classmethod
     def from_yaml(cls, path: str | Path) -> ExperimentConfig:
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        if "scsp" in raw and "scout" in raw:
+            raise ValueError("use either scsp or the legacy scout section, not both")
+        aliases = {"scsp": "scout", "echo_scsp": "echo_scout", "htp_scsp": "htp_scout"}
         return cls(
-            method=raw.get("method", "scout"),
+            method=aliases.get(raw.get("method"), raw.get("method", "scout")),
             model=ModelConfig(**raw.get("model", {})),
-            scout=ScoutConfig(**raw.get("scout", {})),
+            scout=ScoutConfig(**raw.get("scsp", raw.get("scout", {}))),
             htp=HTPConfig(**raw.get("htp", {})),
             evaluation=EvaluationConfig(
                 **{

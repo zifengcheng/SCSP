@@ -25,7 +25,9 @@ def select_above_uniform_attention(
     selected = probabilities >= threshold
     needed = min(min_keep, probabilities.numel()) - int(selected.sum().item())
     if needed > 0:
-        selected[torch.topk(probabilities, k=min_keep).indices] = True
+        selected[
+            torch.topk(probabilities, k=min(min_keep, probabilities.numel())).indices
+        ] = True
     return selected
 
 

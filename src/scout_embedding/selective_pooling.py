@@ -9,9 +9,10 @@ import torch.nn.functional as F
 def masked_mean(hidden: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
     if hidden.ndim != 3 or mask.shape != hidden.shape[:2]:
         raise ValueError("expected hidden [batch, length, dim] and mask [batch, length]")
-    weights = mask.to(hidden.dtype).unsqueeze(-1)
+    hidden = hidden.float()
+    weights = mask.to(torch.float32).unsqueeze(-1)
     denominator = weights.sum(dim=1).clamp_min(1)
-    return (hidden * weights).sum(dim=1) / denominator
+    return hidden.masked_fill(~mask.bool().unsqueeze(-1), 0).sum(dim=1) / denominator
 
 
 def normalized_masked_mean(hidden: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:

@@ -23,10 +23,12 @@ def load_spacy_pipeline(model_name: str):
     try:
         import spacy
 
-        return spacy.load(
+        nlp = spacy.load(
             model_name,
             disable=["ner", "tagger", "lemmatizer", "attribute_ruler"],
         )
+        nlp.max_length = 5_000_000
+        return nlp
     except OSError as exc:
         raise RuntimeError(
             f"spaCy model {model_name!r} is not installed. Run: "
@@ -50,22 +52,10 @@ def sentence_budget_chunks(
     *,
     model_name: str = "en_core_web_sm",
 ) -> list[TokenChunk]:
-    """Pack complete spaCy sentences up to a soft token budget.
-
-    An individual sentence longer than the budget remains intact and is marked
-    as oversize. It is never silently split into fixed-token fragments.
-    """
+    """Strip/tokenize sentences, pack to budget, and split oversize sentences."""
     if budget < 1:
         raise ValueError("budget must be positive")
-    nlp = load_spacy_pipeline(model_name)
-    doc = nlp(text)
-    sentence_ids = [
-        tokenizer.encode(sent.text_with_ws, add_special_tokens=False)
-        for sent in doc.sents
-        if sent.text_with_ws
-    ]
-    if not sentence_ids and text:
-        sentence_ids = [tokenizer.encode(text, add_special_tokens=False)]
+    sentence_ids = sentence_token_units(text, tokenizer, model_name=model_name)
 
     chunks: list[TokenChunk] = []
     current: list[int] = []
@@ -80,7 +70,10 @@ def sentence_budget_chunks(
                 chunks.append(TokenChunk(tuple(current), sentence_count))
                 current = []
                 sentence_count = 0
-            chunks.append(TokenChunk(tuple(ids), 1, oversize=True))
+            chunks.extend(
+                TokenChunk(tuple(ids[start : start + budget]), 1, oversize=True)
+                for start in range(0, len(ids), budget)
+            )
             continue
         current.extend(ids)
         sentence_count += 1
@@ -95,12 +88,15 @@ def sentence_token_units(
     *,
     model_name: str = "en_core_web_sm",
 ) -> list[list[int]]:
-    """Tokenize the same spaCy sentence units used by HTP and semantic chunks."""
+    """Use the research parser's stripped sentence units (no trailing whitespace)."""
+    text = text.strip()
+    if not text:
+        return []
     nlp = load_spacy_pipeline(model_name)
     units = [
-        tokenizer.encode(sent.text_with_ws, add_special_tokens=False)
-        for sent in nlp(text).sents
-        if sent.text_with_ws
+        tokenizer.encode(sent.text.strip(), add_special_tokens=False)
+        for sent in nlp(text[:4_500_000]).sents
+        if sent.text.strip()
     ]
     return units or ([tokenizer.encode(text, add_special_tokens=False)] if text else [])
 

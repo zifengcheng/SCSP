@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scout-long-context-embeddings"
-version = "0.1.0"
+version = "0.2.0"
 description = "Semantic compression-guided selective pooling for long-context embeddings"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,15 +13,18 @@ dependencies = [
   "datasets>=2.19,<4",
   "numpy>=1.26,<3",
   "pyyaml>=6.0",
-  "spacy>=3.7,<4",
-  "torch>=2.2",
-  "transformers>=4.45,<5",
+  "spacy>=3.8,<3.9",
+  "torch>=2.5,<2.7",
+  "transformers==4.55.2",
+  "huggingface-hub>=0.34,<1",
+  "pytrec-eval-terrier>=0.5.10,<0.6",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.9"]
 
 [project.scripts]
+scsp-eval = "scout_embedding.cli:main"
 scout-eval = "scout_embedding.cli:main"
 
 [tool.setuptools.packages.find]

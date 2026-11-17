@@ -1,3 +1,4 @@
+import pytest
 import torch
 from transformers import MistralConfig, MistralModel
 
@@ -11,7 +12,8 @@ from scout_embedding.input_construction import (
 )
 
 
-def test_sparse_collector_runs_on_a_tiny_gqa_decoder():
+@pytest.mark.parametrize("head_dim", [8, None])
+def test_sparse_collector_runs_on_a_tiny_gqa_decoder(head_dim):
     model = MistralModel(
         MistralConfig(
             vocab_size=32,
@@ -20,7 +22,7 @@ def test_sparse_collector_runs_on_a_tiny_gqa_decoder():
             num_hidden_layers=2,
             num_attention_heads=4,
             num_key_value_heads=2,
-            head_dim=8,
+            head_dim=head_dim,
             max_position_embeddings=128,
         )
     ).eval()
@@ -44,6 +46,10 @@ def test_sparse_collector_runs_on_a_tiny_gqa_decoder():
             use_cache=False,
         )
         scores = collector.token_scores()
+        for rows in collector._queries.values():
+            assert all(
+                q.untyped_storage().nbytes() == q.numel() * q.element_size() for q in rows
+            )
     assert [score.numel() for score in scores] == [3, 2]
     assert all(torch.allclose(score.sum(), torch.tensor(1.0)) for score in scores)
 

@@ -1,4 +1,4 @@
-# SCOUT Method
+# SCSP Method
 
 SCOUT is a training-free document encoder with four stages: semantic chunking,
 semantic compression prompting, prompt-guided token selection, and selective
@@ -7,9 +7,9 @@ intermediate-layer pooling.
 ## 1. Semantic Chunks
 
 The document is segmented into sentences with spaCy. Consecutive sentences are
-packed into chunks up to a soft token budget. A sentence longer than the budget
-is retained as one unit, while the complete document is still capped by
-`model.max_body_tokens`.
+stripped and tokenized individually, then packed into chunks up to the token
+budget. An oversize sentence is split into budget-sized fragments. The real
+document is capped by `model.max_body_tokens`, excluding compression prompts.
 
 For chunks `C_1, ..., C_m` and compression prompt `P`, SCOUT constructs:
 
@@ -89,4 +89,16 @@ through structural slots and layer rewiring. The concerns remain separate:
 4. Compute one SCOUT selection mask over eligible real tokens.
 5. Pool only selected real-token hidden states.
 
-This invariant is covered by the model-integration tests.
+For HTP, the length limit instead applies to the complete PST-interleaved
+text piece, before B-PST slots, BOS/instruction, EOS and selector prompts are
+added. HTP tokenization is performed on the complete marked string, not by
+concatenating independently tokenized sentences.
+
+In Echo, selector prompts cannot directly read the first document copy. In
+HTP, a prompt sees only the PST/B-PST slots owned by its candidate chunk, not
+all prepended slots. These invariants are covered by integration tests.
+
+Readout `-1` means Transformers' final **post-RMSNorm** representation;
+intermediate layers use the matching `hidden_states` negative indices.
+Attention scores and mean-pooling accumulation use FP32. Query and document
+readouts use the same layer within each configuration.
