@@ -60,13 +60,24 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`W1:`** 
 
-**`R1:`** 
+**`R1:`** We agree that a detail can be crucial to a query yet absent from a good summary. SCSP uses the prompt to score document tokens without generating a summary or replacing the original text.
+
+First, tokens compete for selection only within their own chunk. A date mentioned in a single paragraph, for example, can stand out locally without competing with the dominant topic of the entire document.
+
+Second, SCSP selects tokens only for pooling. The model first encodes all document tokens within the context window. Even if the date itself is not selected, it can still influence the representations of later tokens that enter the document embedding. Both mechanisms help preserve local details, although a query-independent embedding cannot guarantee that every detail will survive.
 
 ---
 
 **`W2:`** Comparisons with simple token selection methods based on TF-IDF.
 
-**`R2:`** 
+**`R2:`** We compared SCSP with TF-IDF on Mistral-7B-Instruct-v0.3 at 8,192 tokens (nDCG@10, %). We computed TF-IDF separately for each document collection without using queries or relevance labels. Each subword inherited its word's score. In each chunk, we retained the top $k$ tokens by TF-IDF, where $k$ was the number selected by SCSP in that chunk. Both methods used the same contextualized token representations and unweighted mean pooling.
+
+| Method | QMSum | 2WikiMQA | SumFD | NQA | MultiFieldQA | Avg |
+|---|---|---|---|---|---|---|
+| TF-IDF (matched) | 23.28 | 28.19 | 24.17 | 3.95 | 47.07 | 25.33 |
+| SCSP (Ours) | **28.89** | **34.46** | **70.58** | **10.62** | **51.19** | **39.15** |
+
+SCSP outperformed TF-IDF on all five datasets, with a mean gain of 13.81 points computed from unrounded scores. Matching the token count in each chunk isolates the effect of which tokens are selected.
 
 ---
 
@@ -176,7 +187,29 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`W5:`** Qualitative analysis of selected tokens is lacking.
 
-**`R5:`** 
+**`R5:`** We analyzed 9.70 million document tokens across the five datasets using Mistral-7B-Instruct-v0.3 at 8,192 tokens. We aligned spaCy word-level annotations with model subwords and compared each category's share of all document tokens with its share of the 1.35 million tokens selected by SCSP.
+
+| Category | All tokens | Selected tokens | Change (pp) |
+|---|---:|---:|---:|
+| Content words | 48.20% | **57.02%** | +8.82 |
+| Function words | 26.48% | **17.67%** | -8.81 |
+| Common and proper nouns | 32.47% | 40.52% | +8.05 |
+| Proper nouns | 17.26% | 22.68% | +5.41 |
+| Named entities | 14.69% | 18.94% | +4.25 |
+| Adjectives | 4.58% | 5.91% | +1.33 |
+| Numbers | 2.92% | 3.41% | +0.49 |
+| Verbs | 8.23% | 7.65% | -0.58 |
+| Stop words | 30.30% | 20.88% | -9.43 |
+| Pronouns | 6.46% | 3.27% | -3.19 |
+| Adpositions | 5.98% | 2.71% | -3.27 |
+| Determiners | 4.80% | 2.18% | -2.61 |
+| Punctuation | 13.31% | 12.39% | -0.93 |
+
+Content words include nouns, proper nouns, adjectives, verbs, and adverbs. Function words include adpositions, auxiliary verbs, conjunctions, determiners, particles, and pronouns. Categories overlap. Changes are computed in percentage points before rounding.
+
+In each of the five datasets, the share of content words increased and the share of stop words decreased. The shift was especially pronounced for nouns: common and proper nouns together accounted for 40.52% of selected tokens, compared with 32.47% of the input. This suggests that SCSP favors tokens that identify people, places, and concepts without relying on explicit linguistic rules.
+
+Punctuation was slightly underrepresented in the selected set (12.39% vs. 13.31% in the input). Its continued presence is plausible because SCSP pools contextualized representations. In a causal model, a sentence-final punctuation mark can attend to the entire preceding sentence, so its hidden state may carry information about that sentence even when the mark itself has little lexical meaning.
 
 ---
 
