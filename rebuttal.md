@@ -106,7 +106,7 @@ Thank you for your insightful comments. We will address your concerns below.
 
 ---
 
-**`W2:`** Time and memory overhead.
+**`W2:`** Failure-case analysis.
 
 **`R2:`**
 
