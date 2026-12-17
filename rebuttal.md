@@ -100,19 +100,19 @@ Finally, we sincerely appreciate your comments and insightful feedback.
 
 Thank you for your insightful comments. We will address your concerns below.
 
-**`W1:`** Time and memory overhead.
+**`W1:`** Which split (LongBench/LongEmbed dev vs. test) was used for every sweep?
 
-**`R1:`**
+**`R1:`** We use the validation set of QMSum in the LongEmbed benchmark for hyperparameter selection.
 
 ---
 
 **`W2:`** Failure-case analysis.
 
-**`R2:`**
+**`R2:`** SCSP is more effective for long texts, while its benefits may be less pronounced for short texts. This is because, with shorter context lengths, LLMs may still be capable of effectively representing the input without token selection in some cases. Notably, most of the performance fluctuations you mentioned occur at a context length of 512.
 
 ---
 
-**`W3:`** Time and memory overhead.
+**`W3:`** 
 
 **`R3:`**
 
