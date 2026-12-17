@@ -100,6 +100,28 @@ Finally, we sincerely appreciate your comments and insightful feedback.
 
 Thank you for your insightful comments. We will address your concerns below.
 
+**`W1:`** Time and memory overhead.
+
+**`R1:`**
+
+---
+
+**`W2:`** Time and memory overhead.
+
+**`R2:`**
+
+---
+
+**`W3:`** Time and memory overhead.
+
+**`R3:`**
+
+---
+
+**`W4:`** Time and memory overhead.
+
+**`R4:`** On the Mistral model with an 8,192-token context length, the peak GPU memory usage of Vanilla Mean and Vanilla Mean + SCSP is 20.1 GiB and 23.3 GiB, respectively, indicating that the additional memory overhead is acceptable. Moreover, the increased latency of Echo + SCSP is primarily attributable to Echo itself. Our method introduces only approximately a 1.08× additional time overhead.
+
 ---
 
 **`W5:`** Application to bidirectional / fine-tuned encoders is under-specified.
