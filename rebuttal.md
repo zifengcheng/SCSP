@@ -102,15 +102,15 @@ Thank you for your insightful comments. We will address your concerns below.
 
 ---
 
-**W5:** Application to bidirectional / fine-tuned encoders is under-specified.
+**`W5:`** Application to bidirectional / fine-tuned encoders is under-specified.
 
-**R5:** For these models, the difference is that bidirectional attention among tokens within each document is preserved. The prompt can still only attend to the tokens in the current chunk, while document tokens cannot attend to the prompt. SCSP is training-free, and all model parameters remain frozen. For NV-Embed, token selection is performed after latent-attention refinement.
+**`R5:`** For these models, the difference is that bidirectional attention among tokens within each document is preserved. The prompt can still only attend to the tokens in the current chunk, while document tokens cannot attend to the prompt. SCSP is training-free, and all model parameters remain frozen. For NV-Embed, token selection is performed after latent-attention refinement.
 
 ---
 
-**W6:** Add run counts/variance, unify the configuration reporting, and fix the notation.
+**`W6:`** Add run counts/variance, unify the configuration reporting, and fix the notation.
 
-**R6:** Our method only involves inference, so the results are deterministic across runs. We follow the configurations described in Section 4.1. We do not extensively search over hyperparameters, so some configurations may yield better performance than others. We will also unify the notation throughout the paper.
+**`R6:`** Our method only involves inference, so the results are deterministic across runs. We follow the configurations described in Section 4.1. We do not extensively search over hyperparameters, so some configurations may yield better performance than others. We will also unify the notation throughout the paper.
 
 ---
 
