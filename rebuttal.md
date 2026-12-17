@@ -83,9 +83,9 @@ Thank you for your insightful comments. We will address your concerns below.
 
 ---
 
-**Q3:** How is the attention mask adapted to GritLM and NV-Embed?
+**`Q3:`** How is the attention mask adapted to GritLM and NV-Embed?
 
-**A3:** For bidirectional models, the difference is that bidirectional attention among tokens within each document is preserved. The prompt can still only attend to the tokens in the current chunk, while document tokens cannot attend to the prompt.
+**`A3:`** For bidirectional models, the difference is that bidirectional attention among tokens within each document is preserved. The prompt can still only attend to the tokens in the current chunk, while document tokens cannot attend to the prompt.
 
 ---
 
