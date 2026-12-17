@@ -40,7 +40,7 @@ Thank you for your insightful comments. We will address your concerns below.
 
 ---
 
-**`W3&:`** The paper could better clarify what makes this approach fundamentally different from existing prompt-based embedding and attention-based pooling methods.
+**`W3:`** The paper could better clarify what makes this approach fundamentally different from existing prompt-based embedding and attention-based pooling methods.
 
 **`R3:`** We would like to clarify the novelty of our method. First, the semantic compression prompt serves a different role in SCSP. PromptEOL uses them to extract text embeddings from the final prompt position, whereas SCSP uses them to estimate token importance within local chunks and guide the selection of original document-token representations. Furthermore, introducing these prompts requires additional modifications to positional encoding and attention masks to ensure that document tokens are encoded properly. Second, compared with attention-based pooling methods, our approach is specifically designed for long-text scenarios and additionally *leverages semantic compression prompts to select tokens within each chunk*. Our ablation studies validate the effectiveness of both semantic compression prompts and chunking. 
 
