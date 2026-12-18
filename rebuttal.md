@@ -82,7 +82,18 @@ Second, SCSP selects tokens only for pooling. The model first encodes all docume
 
 **`W3 & Q2:`** Can the authors verify SCSP by gradually adding irrelevant content to documents while keeping the relevant information unchanged?
 
-**`R3:`** 
+**`R3:`** We kept the queries fixed and retained up to 8,192 original tokens per document. We then inserted random strings of consonants at sentence boundaries, adding more noise at each step without removing or reordering any original tokens. Both methods received the same document tokens. This shared sentence-level tokenization gives Vanilla Mean a slightly different clean baseline from Table 1 (32.92 vs. 32.44).
+
+We report mean nDCG@10 (%) across the five datasets in Table 1 with Mistral-7B-Instruct-v0.3, averaging each noisy condition over three random seeds.
+
+| Added noise tokens per document | Vanilla Mean | Vanilla Mean + SCSP |
+|---:|---:|---:|
+| 0 | 32.92 | **39.15** |
+| 2,048 | 30.50 | **39.01** |
+| 4,096 | 25.90 | **38.90** |
+| 8,192 | 22.24 | **38.62** |
+
+With 8,192 added tokens, Vanilla Mean lost 10.68 points, while SCSP lost 0.53. Across all documents and seeds at this level, noise accounted for 52.34% of the input text but only 10.15% of the tokens SCSP pooled. This helps explain why SCSP was less sensitive to dilution by meaningless text. Topically plausible distractors are a harder case that this control does not address.
 
 ---
 
