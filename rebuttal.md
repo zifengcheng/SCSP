@@ -122,7 +122,7 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`W2:`** Failure-case analysis.
 
-**`R2:`** SCSP is more effective for long texts, while its benefits may be less pronounced for short texts. This is because, with shorter context lengths, LLMs may still be capable of effectively representing the input without token selection in some cases. Notably, most of the performance fluctuations you mentioned occur at a context length of 512.
+**`R2:`** SCSP is more effective for long texts, while its benefits may be less pronounced for short texts. This is because, with shorter context lengths, LLMs may still be capable of effectively representing the input without token selection in some cases. Notably, most of the performance fluctuations you mentioned occur at a context length of 512. We would also like to clarify that the ratio is selected based on the average performance across the five datasets, while the optimal ratio varies. For example, Vanilla Mean + SCSP performs best with a smaller ratio on QMSum, but requires a larger ratio on 2Wiki.
 
 ---
 
