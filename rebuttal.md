@@ -243,7 +243,6 @@ Although we designed SCSP for retrieval, it improved both accuracy and macro-F1 
 | Particles | 2.07% | 3.45% | +1.38 |
 | Punctuation | 13.24% | 12.24% | -1.00 |
 | Other | 8.70% | 9.00% | +0.30 |
-| Total | 100.00% | 100.00% | 0.00 |
 
 “Other” includes interjections, symbols, whitespace, and unclassified tokens. Changes are computed in percentage points before rounding.
 
