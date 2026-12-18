@@ -70,12 +70,15 @@ Second, SCSP selects tokens only for pooling. The model first encodes all docume
 
 **`W2:`** Comparisons with simple token selection methods based on TF-IDF.
 
-**`R2:`** We compared SCSP with TF-IDF on Mistral-7B-Instruct-v0.3 at 8,192 tokens (nDCG@10, %). We computed TF-IDF separately for each document collection without using queries or relevance labels. Each subword inherited its word's score. In each chunk, we retained the top $k$ tokens by TF-IDF, where $k$ was the number selected by SCSP in that chunk. Both methods used the same contextualized token representations and unweighted mean pooling.
+**`R2:`** Following your suggestion, we compared SCSP with TF-IDF on Mistral-7B-Instruct-v0.3 at 8,192 tokens. 
+
+We computed TF-IDF separately for each document collection without using queries or relevance labels. Each subword inherited its word's score. In each chunk, we retained the top $k$ tokens by TF-IDF, where $k$ was the number selected by SCSP in that chunk. Both methods used the same contextualized token representations and unweighted mean pooling.
 
 | Method | QMSum | 2WikiMQA | SumFD | NQA | MultiFieldQA | Avg |
 |---|---|---|---|---|---|---|
-| TF-IDF (matched) | 23.28 | 28.19 | 24.17 | 3.95 | 47.07 | 25.33 |
-| SCSP (Ours) | **28.89** | **34.46** | **70.58** | **10.62** | **51.19** | **39.15** |
+| Vanilla Mean | 26.67 | 25.92 | 58.04 | 5.39 | 46.18 | 32.44 |
+| Vanilla Mean + TF-IDF | 23.28 | 28.19 | 24.17 | 3.95 | 47.07 | 25.33 |
+| Vanilla Mean + SCSP (Ours) | **28.89** | **34.46** | **70.58** | **10.62** | **51.19** | **39.15** |
 
 SCSP outperformed TF-IDF on all five datasets, with a mean gain of 13.81 points computed from unrounded scores. Matching the token count in each chunk isolates the effect of which tokens are selected.
 
@@ -105,6 +108,10 @@ Finally, we sincerely appreciate your comments and insightful feedback.
 # References
 
 `[1]` A Single Vector Is Not Enough: Taxonomy Expansion via Box Embeddings, WWW 2023
+
+
+
+
 
 
 # Reviewer TWRK
@@ -169,6 +176,12 @@ Finally, we sincerely appreciate your comments and insightful feedback.
 
 `[2]` LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models, EMNLP 2023
 
+
+
+
+
+
+
 # Reviewer GQDC
 
 Thank you for your insightful comments. We will address your concerns below.
@@ -183,7 +196,7 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`W2-1:`** The main results focus primarily on retrieval; tasks such as clustering, STS, and long-document classification are missing.
 
-**`R2-1:`** We added two long-document classification tasks and one clustering task. We kept Mistral-7B-Instruct-v0.3 frozen and used the same SCSP settings as in Table 1 at 8,192 tokens. For SCOTUS and arXiv, we trained a logistic regression classifier on 5,000 documents per dataset and evaluated it on each full test set. For BigPatent, we clustered 5,000 randomly sampled patents into nine groups using k-means and averaged the scores over five seeds.
+**`R2-1:`** Following your suggestion, we added two long-document classification tasks and one clustering task. We kept Mistral-7B-Instruct-v0.3 frozen and used the same SCSP settings as in Table 1 at 8,192 tokens. For SCOTUS and arXiv, we trained a logistic regression classifier on 5,000 documents per dataset and evaluated it on each full test set. For BigPatent, we clustered 5,000 randomly sampled patents into nine groups using k-means and averaged the scores over five seeds.
 
 | Dataset | Task | Metric (×100) | Vanilla Mean | SCSP |
 |---|---|---|---:|---:|
@@ -251,5 +264,3 @@ Finally, we sincerely appreciate your comments and insightful feedback.
 # References
 
 `[1]` Hierarchical Token Prepending: Enhancing Information Flow in Decoder-based LLM Embeddings, ACL 2026
-
-
