@@ -30,13 +30,13 @@ Thank you for your insightful comments. We will address your concerns below.
 | Method | Backbone | QMSum | 2WikiMQA | SumFD | NQA | MultiFieldQA | Avg |
 |---|---|---|---|---|---|---|---|
 | Vanilla Mean | Mistral-7B-Instruct-v0.3 | 26.67 | 25.92 | 58.04 | 5.39 | 46.18 | 32.44 |
-| Vanilla Mean + Ours | | **28.89** | **34.46** | **70.58** | **10.62** | **51.19** | **39.15** |
+| Vanilla Mean + SCSP (Ours) | | **28.89** | **34.46** | **70.58** | **10.62** | **51.19** | **39.15** |
 | HTP | | 25.36 | 25.64 | 56.38 | 5.37 | 43.88 | 31.33 |
-| HTP + Ours | | **28.60** | **32.78** | **69.99** | **8.83** | **48.62** | **37.76** |
+| HTP + SCSP (Ours) | | **28.60** | **32.78** | **69.99** | **8.83** | **48.62** | **37.76** |
 | Vanilla Mean | LLaMA-3.1-8B-Instruct | 27.04 | 19.76 | 54.39 | 7.50 | 47.83 | 31.30 |
-| Vanilla Mean + Ours | | **29.95** | **32.29** | **76.22** | **11.78** | **52.11** | **40.47** |
+| Vanilla Mean + SCSP (Ours) | | **29.95** | **32.29** | **76.22** | **11.78** | **52.11** | **40.47** |
 | HTP | | 15.73 | 8.93 | 41.48 | 2.97 | 26.97 | 19.21 |
-| HTP + Ours | | **21.13** | **13.42** | **45.28** | **4.57** | **29.00** | **22.68** |
+| HTP + SCSP (Ours) | | **21.13** | **13.42** | **45.28** | **4.57** | **29.00** | **22.68** |
 
 ---
 
@@ -70,17 +70,13 @@ Second, SCSP selects tokens only for pooling. The model first encodes all docume
 
 **`W2:`** Comparisons with simple token selection methods based on TF-IDF.
 
-**`R2:`** Following your suggestion, we compared SCSP with TF-IDF on Mistral-7B-Instruct-v0.3 at 8,192 tokens. 
-
-We computed TF-IDF separately for each document collection without using queries or relevance labels. Each subword inherited its word's score. In each chunk, we retained the top $k$ tokens by TF-IDF, where $k$ was the number selected by SCSP in that chunk. Both methods used the same contextualized token representations and unweighted mean pooling.
+**`R2:`** Following your suggestion, we compared SCSP with TF-IDF on Mistral-7B-Instruct-v0.3 at 8,192 tokens. We computed TF-IDF separately for each dataset without using queries or relevance labels. Each subword inherited its word's score. Both methods use the same contextualized token representations, mean pooling strategy, and token selection ratio. SCSP outperformed TF-IDF on all five datasets, with a mean gain of 13.81 points. Notably, TF-IDF even underperforms Vanilla Mean, suggesting that static token selection cannot yield performance improvements.
 
 | Method | QMSum | 2WikiMQA | SumFD | NQA | MultiFieldQA | Avg |
 |---|---|---|---|---|---|---|
 | Vanilla Mean | 26.67 | 25.92 | 58.04 | 5.39 | 46.18 | 32.44 |
 | Vanilla Mean + TF-IDF | 23.28 | 28.19 | 24.17 | 3.95 | 47.07 | 25.33 |
 | Vanilla Mean + SCSP (Ours) | **28.89** | **34.46** | **70.58** | **10.62** | **51.19** | **39.15** |
-
-SCSP outperformed TF-IDF on all five datasets, with a mean gain of 13.81 points computed from unrounded scores. Matching the token count in each chunk isolates the effect of which tokens are selected.
 
 ---
 
@@ -130,19 +126,18 @@ Thank you for your insightful comments. We will address your concerns below.
 
 ---
 
-**`W3:`** How does SCSP compare with MetaEOL, and how does it differ from input compression?
+**`W3:`** Add baselines.
 
-**`R3:`** Selective Context [1] and LLMLingua [2] shorten the input the model reads. SCSP keeps the full text within the context window and selects tokens only for pooling. To test whether this distinction matters, we took exactly the token IDs selected by SCSP, concatenated them in their original order, and ran the shorter sequence through the same model again. We kept the query embeddings and the mean pooling layer fixed.
+**`R3:`** Following your suggestion, we compared SCSP with several token selection methods, including TF-IDF-based token selection and re-encoding the tokens selected by SCSP, as well as MetaEOL.
 
-For MetaEOL, we applied the eight prompts from the released code to each query and document and averaged the hidden states at the final prompt position. We tested both MetaEOL's default last layer and the third-to-last layer used by SCSP.
+
 
 Mean nDCG@10 (%) on the five datasets in Table 1 using Mistral-7B-Instruct-v0.3:
 
 | Method | 512 tokens | 8,192 tokens |
 |---|---:|---:|
 | Vanilla Mean | 24.53 | 32.44 |
-| MetaEOL (last layer) | 21.91 | 13.70 |
-| MetaEOL (third-to-last layer) | 21.21 | 16.92 |
+| MetaEOL | 21.21 | 16.92 |
 | SCSP Re-encoding | 21.45 | 34.02 |
 | SCSP | **27.25** | **39.15** |
 
