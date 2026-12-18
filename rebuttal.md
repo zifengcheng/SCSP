@@ -86,14 +86,14 @@ Second, SCSP selects tokens only for pooling. The model first encodes all docume
 
 We report mean nDCG@10 (%) across the five datasets in Table 1 with Mistral-7B-Instruct-v0.3, averaging each noisy condition over three random seeds.
 
-| Added noise tokens per document | Vanilla Mean | Vanilla Mean + SCSP |
-|---:|---:|---:|
-| 0 | 32.92 | **39.15** |
-| 2,048 | 30.50 | **39.01** |
-| 4,096 | 25.90 | **38.90** |
-| 8,192 | 22.24 | **38.62** |
+| Added noise tokens per document | Vanilla Mean | Vanilla Mean + SCSP | Gain (pp) |
+|---:|---:|---:|---:|
+| 0 | 32.92 | **39.15** | +6.23 |
+| 2,048 | 30.50 | **39.01** | +8.51 |
+| 4,096 | 25.90 | **38.90** | +13.00 |
+| 8,192 | 22.24 | **38.62** | **+16.38** |
 
-With 8,192 added tokens, Vanilla Mean lost 10.68 points, while SCSP lost 0.53. Across all documents and seeds at this level, noise accounted for 52.34% of the input text but only 10.15% of the tokens SCSP pooled. This helps explain why SCSP was less sensitive to dilution by meaningless text. Topically plausible distractors are a harder case that this control does not address.
+SCSP's advantage over Vanilla Mean grew at every step, from 6.23 points on clean documents to 16.38 points with 8,192 added noise tokens. Over this range, Vanilla Mean lost 10.68 points, while SCSP lost only 0.53. At the highest noise level, synthetic noise made up 52.34% of the input tokens but only 10.15% of the tokens SCSP pooled. This helps explain why selective pooling became more beneficial as we added more noise. Whether the same pattern holds for topically plausible distractors remains an open question.
 
 ---
 
