@@ -125,9 +125,9 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`W3:`** How does SCSP compare with MetaEOL, and how does it differ from input compression?
 
-**`R3:`** [Selective Context](https://aclanthology.org/2023.emnlp-main.391/) and [LLMLingua](https://aclanthology.org/2023.emnlp-main.825/) shorten the input the model reads. SCSP keeps the full text within the context window and selects tokens only for pooling. To test whether this distinction matters, we took exactly the token IDs selected by SCSP, concatenated them in their original order, and ran the shorter sequence through the same model again. We kept the query embeddings and the mean pooling layer fixed.
+**`R3:`** Selective Context [1] and LLMLingua [2] shorten the input the model reads. SCSP keeps the full text within the context window and selects tokens only for pooling. To test whether this distinction matters, we took exactly the token IDs selected by SCSP, concatenated them in their original order, and ran the shorter sequence through the same model again. We kept the query embeddings and the mean pooling layer fixed.
 
-For MetaEOL, we applied the [eight official prompts](https://github.com/Yibin-Lei/MetaEOL/blob/c62096d671e778c733de75a7fbf15f6fa297f57f/evaluation.py) to each query and document and averaged the hidden states at the final prompt position. We tested both the last layer used in the released code and the third-to-last layer used by SCSP.
+For MetaEOL, we applied the eight prompts from the released code to each query and document and averaged the hidden states at the final prompt position. We tested both MetaEOL's default last layer and the third-to-last layer used by SCSP.
 
 Mean nDCG@10 (%) on the five datasets in Table 1 using Mistral-7B-Instruct-v0.3:
 
@@ -163,6 +163,12 @@ SCSP outperformed re-encoding the same tokens by 5.80 points at 512 tokens and 5
 
 Finally, we sincerely appreciate your comments and insightful feedback.
 
+# References
+
+`[1]` Compressing Context to Enhance Inference Efficiency of Large Language Models, EMNLP 2023
+
+`[2]` LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models, EMNLP 2023
+
 # Reviewer GQDC
 
 Thank you for your insightful comments. We will address your concerns below.
@@ -179,16 +185,16 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`R2-1:`** We added two long-document classification tasks and one clustering task. We kept Mistral-7B-Instruct-v0.3 frozen and used the same SCSP settings as in Table 1 at 8,192 tokens. For SCOTUS and arXiv, we trained a logistic regression classifier on 5,000 documents per dataset and evaluated it on each full test set. For BigPatent, we clustered 5,000 randomly sampled patents into nine groups using k-means and averaged the scores over five seeds.
 
-| Dataset | Metric (×100) | Vanilla Mean | SCSP |
-|---|---|---:|---:|
-| SCOTUS | Accuracy | 65.43 | **66.93** |
-| SCOTUS | Macro-F1 | 38.48 | **41.17** |
-| arXiv | Accuracy | 82.76 | **83.00** |
-| arXiv | Macro-F1 | 81.99 | **82.25** |
-| BigPatent | V-measure | 17.99 | **18.48** |
-| BigPatent | Adjusted Rand index | **10.30** | 10.01 |
+| Dataset | Task | Metric (×100) | Vanilla Mean | SCSP |
+|---|---|---|---:|---:|
+| SCOTUS | Long-document classification | Accuracy | 65.43 | **66.93** |
+| SCOTUS | Long-document classification | Macro-F1 | 38.48 | **41.17** |
+| arXiv | Long-document classification | Accuracy | 82.76 | **83.00** |
+| arXiv | Long-document classification | Macro-F1 | 81.99 | **82.25** |
+| BigPatent | Document clustering | V-measure | 17.99 | **18.48** |
+| BigPatent | Document clustering | Adjusted Rand index | **10.30** | 10.01 |
 
-SCSP improved both classification metrics, most clearly on SCOTUS, where macro-F1 rose by 2.69 points. The gains on arXiv were smaller. On BigPatent, the two metrics moved in opposite directions, so we see no clear advantage for clustering.
+Although we designed SCSP for retrieval, it improved both accuracy and macro-F1 on SCOTUS and arXiv. The largest gain was 2.69 points in macro-F1 on SCOTUS. We also saw no substantial drop in clustering performance on BigPatent: both scores stayed within half a point of Vanilla Mean.
 
 ---
 
