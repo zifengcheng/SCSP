@@ -128,20 +128,19 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`W3:`** Add baselines.
 
-**`R3:`** Following your suggestion, we compared SCSP with several token selection methods, including TF-IDF-based token selection and re-encoding the tokens selected by SCSP, as well as MetaEOL.
+**`R3:`** We compared all methods on Mistral-7B-Instruct-v0.3 at 8,192 tokens using the third-to-last layer. For TF-IDF, we kept exactly as many tokens per chunk as SCSP. For the re-encoding control, we concatenated the token IDs selected by SCSP in their original order, encoded the shorter sequence again, and mean-pooled its hidden states. For MetaEOL, we averaged the representations at the final prompt position across eight prompts for each query and document.
 
+We report nDCG@10 (%) on the five datasets in Table 1.
 
+| Method | QMSum | 2WikiMQA | SumFD | NQA | MultiFieldQA | Avg |
+|---|---|---|---|---|---|---|
+| Vanilla Mean | 26.67 | 25.92 | 58.04 | 5.39 | 46.18 | 32.44 |
+| Vanilla Mean + TF-IDF | 23.28 | 28.19 | 24.17 | 3.95 | 47.07 | 25.33 |
+| MetaEOL | 10.83 | 12.85 | 21.88 | 4.21 | 34.85 | 16.92 |
+| SCSP Re-encoding | 27.13 | 18.42 | 64.35 | 9.12 | 51.09 | 34.02 |
+| Vanilla Mean + SCSP (Ours) | **28.89** | **34.46** | **70.58** | **10.62** | **51.19** | **39.15** |
 
-Mean nDCG@10 (%) on the five datasets in Table 1 using Mistral-7B-Instruct-v0.3:
-
-| Method | 512 tokens | 8,192 tokens |
-|---|---:|---:|
-| Vanilla Mean | 24.53 | 32.44 |
-| MetaEOL | 21.21 | 16.92 |
-| SCSP Re-encoding | 21.45 | 34.02 |
-| SCSP | **27.25** | **39.15** |
-
-SCSP outperformed re-encoding the same tokens by 5.80 points at 512 tokens and 5.13 points at 8,192. At 8,192 tokens, the advantage held on all five datasets. This suggests that even tokens excluded from the final mean can help the model interpret the tokens it keeps.
+SCSP outperformed TF-IDF by 13.81 points on average despite keeping the same number of tokens. It also outperformed re-encoding the same tokens on all five datasets, by 5.13 points on average. Unlike input compression methods such as Selective Context [1] and LLMLingua [2], SCSP selects tokens only for pooling. This lets the surrounding text inform the representations we keep.
 
 ---
 
@@ -226,29 +225,31 @@ Although we designed SCSP for retrieval, it improved both accuracy and macro-F1 
 
 **`W5:`** Qualitative analysis of selected tokens is lacking.
 
-**`R5:`** We analyzed 9.70 million document tokens across the five datasets using Mistral-7B-Instruct-v0.3 at 8,192 tokens. We aligned spaCy word-level annotations with model subwords and compared each category's share of all document tokens with its share of the 1.35 million tokens selected by SCSP.
+**`R5:`** We analyzed 9,696,917 document tokens across the five datasets using Mistral-7B-Instruct-v0.3 at 8,192 tokens. We assigned each model token to exactly one category based on its spaCy part-of-speech tag and compared the distribution before and after SCSP selected 1,354,280 tokens.
 
 | Category | All tokens | Selected tokens | Change (pp) |
 |---|---:|---:|---:|
-| Content words | 48.20% | **57.02%** | +8.82 |
-| Function words | 26.48% | **17.67%** | -8.81 |
-| Common and proper nouns | 32.47% | 40.52% | +8.05 |
-| Proper nouns | 17.26% | 22.68% | +5.41 |
-| Named entities | 14.69% | 18.94% | +4.25 |
-| Adjectives | 4.58% | 5.91% | +1.33 |
-| Numbers | 2.92% | 3.41% | +0.49 |
+| Common nouns | 15.21% | **17.84%** | +2.64 |
+| Proper nouns | 17.26% | **22.68%** | +5.41 |
 | Verbs | 8.23% | 7.65% | -0.58 |
-| Stop words | 30.30% | 20.88% | -9.43 |
+| Adjectives | 4.58% | 5.91% | +1.33 |
+| Adverbs | 2.91% | 2.94% | +0.02 |
+| Numerals | 3.38% | 4.07% | +0.69 |
 | Pronouns | 6.46% | 3.27% | -3.19 |
 | Adpositions | 5.98% | 2.71% | -3.27 |
 | Determiners | 4.80% | 2.18% | -2.61 |
-| Punctuation | 13.31% | 12.39% | -0.93 |
+| Auxiliary verbs | 4.27% | 4.34% | +0.07 |
+| Conjunctions | 2.91% | 1.72% | -1.19 |
+| Particles | 2.07% | 3.45% | +1.38 |
+| Punctuation | 13.24% | 12.24% | -1.00 |
+| Other | 8.70% | 9.00% | +0.30 |
+| Total | 100.00% | 100.00% | 0.00 |
 
-Content words include nouns, proper nouns, adjectives, verbs, and adverbs. Function words include adpositions, auxiliary verbs, conjunctions, determiners, particles, and pronouns. Categories overlap. Changes are computed in percentage points before rounding.
+“Other” includes interjections, symbols, whitespace, and unclassified tokens. Changes are computed in percentage points before rounding.
 
-In each of the five datasets, the share of content words increased and the share of stop words decreased. The shift was especially pronounced for nouns: common and proper nouns together accounted for 40.52% of selected tokens, compared with 32.47% of the input. This suggests that SCSP favors tokens that identify people, places, and concepts without relying on explicit linguistic rules.
+Nouns accounted for a larger share of selected tokens than of the original text in all five datasets. Across the five datasets combined, their share rose from 32.47% to 40.52%. Proper nouns showed the largest increase of any category, from 17.26% to 22.68%, even though SCSP uses no part-of-speech rules.
 
-Punctuation was slightly underrepresented in the selected set (12.39% vs. 13.31% in the input). Its continued presence is plausible because SCSP pools contextualized representations. In a causal model, a sentence-final punctuation mark can attend to the entire preceding sentence, so its hidden state may carry information about that sentence even when the mark itself has little lexical meaning.
+Punctuation accounted for 12.24% of selected tokens, slightly below its 13.24% share of the input. A sentence-final punctuation mark can attend to the entire preceding sentence in a causal model, so its hidden state may carry useful information about that sentence.
 
 ---
 
