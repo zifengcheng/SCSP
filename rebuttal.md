@@ -202,7 +202,7 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`W2-2:`** Whether a length of 512 constitutes “long context” is also open to discussion.
 
-**`R2-2:`** The context length of 512 in the main experiments follows the setting adopted by HTP [1]. We also explore performance under longer context lengths in Figure 3(a), and the results demonstrate that our method consistently achieves substantial performance improvements.
+**`R2-2:`** We agree that 512 tokens does not constitute a long context. All datasets used in Table 1 have an average document length of at least 4,000 tokens, with QMSum and MultiFieldQA exceeding 10,000 tokens. The context length of 512 in the main experiments follows the setting adopted by HTP [1]. Tables 1 and 2 also report results at 8,192 tokens, while Figure 3(a) examines performance across context lengths. The results demonstrate that our method consistently achieves substantial performance improvements.
 
 ---
 
