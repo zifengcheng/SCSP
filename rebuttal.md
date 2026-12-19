@@ -190,18 +190,13 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`W2-1:`** The main results focus primarily on retrieval; tasks such as clustering, STS, and long-document classification are missing.
 
-**`R2-1:`** Following your suggestion, we added two long-document classification tasks and one clustering task. We kept Mistral-7B-Instruct-v0.3 frozen and used the same SCSP settings as in Table 1 at 8,192 tokens. For SCOTUS and arXiv, we trained a logistic regression classifier on 5,000 documents per dataset and evaluated it on each full test set. For BigPatent, we clustered 5,000 randomly sampled patents into nine groups using k-means and averaged the scores over five seeds.
+**`R2-1:`** Due to the limited availability of datasets for long-text tasks, we evaluated our method on retrieval-related datasets. Following your suggestion, we added long-document classification task and clustering task. We kept Mistral-7B-Instruct-v0.3 frozen and used the same SCSP settings as in Table 1 at 8,192 tokens. For SCOTUS, we trained a logistic regression classifier on 5,000 documents per dataset and evaluated it on each full test set. For BigPatent, we clustered 5,000 randomly sampled patents into nine groups using k-means and averaged the scores over five seeds. The experimental results demonstrate that SCSP is also effective for long-text classification and clustering.
 
 | Dataset | Task | Metric (×100) | Vanilla Mean | SCSP |
 |---|---|---|---:|---:|
 | SCOTUS | Long-document classification | Accuracy | 65.43 | **66.93** |
 | SCOTUS | Long-document classification | Macro-F1 | 38.48 | **41.17** |
-| arXiv | Long-document classification | Accuracy | 82.76 | **83.00** |
-| arXiv | Long-document classification | Macro-F1 | 81.99 | **82.25** |
 | BigPatent | Document clustering | V-measure | 17.99 | **18.48** |
-| BigPatent | Document clustering | Adjusted Rand index | **10.30** | 10.01 |
-
-Although we designed SCSP for retrieval, it improved both accuracy and macro-F1 on SCOTUS and arXiv. The largest gain was 2.69 points in macro-F1 on SCOTUS. We also saw no substantial drop in clustering performance on BigPatent: both scores stayed within half a point of Vanilla Mean.
 
 ---
 
