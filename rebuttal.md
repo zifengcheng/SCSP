@@ -133,15 +133,13 @@ Thank you for your insightful comments. We will address your concerns below.
 
 **`W2:`** Failure-case analysis.
 
-**`R2:`** SCSP is more effective for long texts, while its benefits may be less pronounced for short texts. This is because, with shorter context lengths, LLMs may still be capable of effectively representing the input without token selection in some cases. Notably, most of the performance fluctuations you mentioned occur at a context length of 512. We would also like to clarify that the ratio is selected based on the average performance across the five datasets, while the optimal ratio varies. For example, Vanilla Mean + SCSP performs best with a smaller ratio on QMSum, but requires a larger ratio on 2Wiki.
+**`R2:`** SCSP is more effective for long texts, while its benefits may be less pronounced for short texts. This is because, with shorter context lengths, LLMs may still be capable of effectively representing the input without token selection in some cases. Notably, most of the performance fluctuations you mentioned occur at a context length of 512. We would also like to clarify that the ratio is selected based on the average performance across the five datasets, while the optimal ratio varies. For example, Vanilla Mean + SCSP performs best with a smaller ratio on QMSum, but requires a larger ratio on 2WikiMQA.
 
 ---
 
 **`W3:`** Add baselines.
 
-**`R3:`** We compared all methods on Mistral-7B-Instruct-v0.3 at 8,192 tokens using the third-to-last layer. For TF-IDF, we kept exactly as many tokens per chunk as SCSP. For the re-encoding control, we concatenated the token IDs selected by SCSP in their original order, encoded the shorter sequence again, and mean-pooled its hidden states. For MetaEOL, we averaged the representations at the final prompt position across eight prompts for each query and document.
-
-We report nDCG@10 (%) on the five datasets in Table 1.
+**`R3:`** We compared all methods on Mistral-7B-Instruct-v0.3 at 8,192 tokens using the third-to-last layer. For TF-IDF, we kept exactly as many tokens per chunk as SCSP. For the re-encoding control, we concatenated the tokens selected by SCSP, encoded the shorter sequence again, and mean-pooled its hidden states. For MetaEOL, we averaged the representations at the final prompt position across eight prompts for each query and document. Our method still achieves the best performance, confirming the effectiveness of SCSP.
 
 | Method | QMSum | 2WikiMQA | SumFD | NQA | MultiFieldQA | Avg |
 |---|---|---|---|---|---|---|
@@ -150,8 +148,6 @@ We report nDCG@10 (%) on the five datasets in Table 1.
 | MetaEOL | 10.83 | 12.85 | 21.88 | 4.21 | 34.85 | 16.92 |
 | SCSP Re-encoding | 27.13 | 18.42 | 64.35 | 9.12 | 51.09 | 34.02 |
 | Vanilla Mean + SCSP (Ours) | **28.89** | **34.46** | **70.58** | **10.62** | **51.19** | **39.15** |
-
-SCSP outperformed TF-IDF by 13.81 points on average despite keeping the same number of tokens. It also outperformed re-encoding the same tokens on all five datasets, by 5.13 points on average. Unlike input compression methods such as Selective Context [1] and LLMLingua [2], SCSP selects tokens only for pooling. This lets the surrounding text inform the representations we keep.
 
 ---
 
@@ -174,13 +170,6 @@ SCSP outperformed TF-IDF by 13.81 points on average despite keeping the same num
 ---
 
 Finally, we sincerely appreciate your comments and insightful feedback.
-
-# References
-
-`[1]` Compressing Context to Enhance Inference Efficiency of Large Language Models, EMNLP 2023
-
-`[2]` LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models, EMNLP 2023
-
 
 
 
