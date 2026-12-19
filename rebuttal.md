@@ -244,6 +244,8 @@ Although we designed SCSP for retrieval, it improved both accuracy and macro-F1 
 | Punctuation | 13.24% | 12.24% | -1.00 |
 | Other | 8.70% | 9.00% | +0.30 |
 
+Besides, attention signals exhibit some positional bias. For example, the selection rate for block-final tokens is as high as 98.78%.
+
 ---
 
 Finally, we sincerely appreciate your comments and insightful feedback.
