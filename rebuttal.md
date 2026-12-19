@@ -223,28 +223,43 @@ Although we designed SCSP for retrieval, it improved both accuracy and macro-F1 
 
 ---
 
-**`W5:`** Qualitative analysis of selected tokens is lacking.
+**`W5-1:`** Qualitative analysis of selected tokens is lacking.
 
 **`R5:`** We analyzed 9,696,917 document tokens across the five datasets using Mistral-7B-Instruct-v0.3 at 8,192 tokens. We assigned each model token to exactly one category based on its spaCy part-of-speech tag and compared the distribution before and after SCSP selected 1,354,280 tokens. These results suggest that SCSP’s token selection is related to the semantic content carried by tokens. Compared with the original input, selected tokens contain higher proportions of common and proper nouns and lower proportions of pronouns, adpositions, and determiners.
 
-| Category | All tokens | Selected tokens | Change (pp) |
+| Category | All tokens | Selected tokens | Change |
 |---|---:|---:|---:|
-| Common nouns | 15.21% | **17.84%** | +2.64 |
-| Proper nouns | 17.26% | **22.68%** | +5.41 |
-| Verbs | 8.23% | 7.65% | -0.58 |
-| Adjectives | 4.58% | 5.91% | +1.33 |
-| Adverbs | 2.91% | 2.94% | +0.02 |
-| Numerals | 3.38% | 4.07% | +0.69 |
-| Pronouns | 6.46% | 3.27% | -3.19 |
-| Adpositions | 5.98% | 2.71% | -3.27 |
-| Determiners | 4.80% | 2.18% | -2.61 |
-| Auxiliary verbs | 4.27% | 4.34% | +0.07 |
-| Conjunctions | 2.91% | 1.72% | -1.19 |
-| Particles | 2.07% | 3.45% | +1.38 |
-| Punctuation | 13.24% | 12.24% | -1.00 |
-| Other | 8.70% | 9.00% | +0.30 |
+| Common nouns | 15.21% | **17.84%** | +2.64% |
+| Proper nouns | 17.26% | **22.68%** | +5.41% |
+| Verbs | 8.23% | 7.65% | -0.58% |
+| Adjectives | 4.58% | 5.91% | +1.33% |
+| Adverbs | 2.91% | 2.94% | +0.02% |
+| Numerals | 3.38% | 4.07% | +0.69% |
+| Pronouns | 6.46% | 3.27% | -3.19% |
+| Adpositions | 5.98% | 2.71% | -3.27% |
+| Determiners | 4.80% | 2.18% | -2.61% |
+| Auxiliary verbs | 4.27% | 4.34% | +0.07% |
+| Conjunctions | 2.91% | 1.72% | -1.19% |
+| Particles | 2.07% | 3.45% | +1.38% |
+| Punctuation | 13.24% | 12.24% | -1.00% |
+| Other | 8.70% | 9.00% | +0.30% |
 
-Besides, attention signals exhibit some positional bias. For example, the selection rate for block-final tokens is as high as 98.78%.
+**`W5-2:`** Whether the attention signals are influenced by attention sinks or positional biases.
+
+**`R5:`** We further analyzed selection rates across ten relative-position intervals within each chunk. The final interval had the highest selection rate (32.31%), compared with 15.50% in the first interval and approximately 10–12% across most interior intervals. This indicates a clear preference for tokens near chunk endings. Under causal attention, later token representations can incorporate more preceding context, which may partly explain this pattern. Together with the part-of-speech analysis, these results suggest that SCSP’s token selection is associated with both lexical content and position within a chunk. Besides, the first and last tokens within each block are selected with probabilities of 66.68% and 98.78%, respectively.
+
+| Relative position within chunk | Selection rate |
+|---|---:|
+| 0%–10% | 15.50% |
+| 10%–20% | 11.12% |
+| 20%–30% | 9.92% |
+| 30%–40% | 10.24% |
+| 40%–50% | 10.38% |
+| 50%–60% | 10.66% |
+| 60%–70% | 11.27% |
+| 70%–80% | 12.22% |
+| 80%–90% | 16.20% |
+| 90%–100% | 32.31% |
 
 ---
 
