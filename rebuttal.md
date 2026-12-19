@@ -128,19 +128,19 @@ Finally, we sincerely appreciate your comments and insightful feedback.
 
 Thank you for your insightful comments. We will address your concerns below.
 
-**`W1:`** Which split (LongBench/LongEmbed dev vs. test) was used for every sweep?
+**`W1:` Which split (LongBench/LongEmbed dev vs. test) was used for every sweep?**
 
 **`R1:`** We use the validation set of QMSum in the LongEmbed benchmark for hyperparameter selection.
 
 ---
 
-**`W2:`** Failure-case analysis.
+**`W2:` Failure-case analysis.**
 
 **`R2:`** SCSP is more effective for long texts, while its benefits may be less pronounced for short texts. This is because, with shorter context lengths, LLMs may still be capable of effectively representing the input without token selection in some cases. Notably, most of the performance fluctuations you mentioned occur at a context length of 512. We would also like to clarify that the ratio is selected based on the average performance across the five datasets, while the optimal ratio varies. For example, Vanilla Mean + SCSP performs best with a smaller ratio on QMSum, but requires a larger ratio on 2WikiMQA.
 
 ---
 
-**`W3:`** Add baselines.
+**`W3:` Add baselines.**
 
 **`R3:`** We compared all methods on Mistral-7B-Instruct-v0.3 at 8,192 tokens using the third-to-last layer. For TF-IDF, we kept exactly as many tokens per chunk as SCSP. For the re-encoding control, we concatenated the tokens selected by SCSP, encoded the shorter sequence again, and mean-pooled its hidden states. For MetaEOL, we averaged the representations at the final prompt position across eight prompts for each query and document. Our method still achieves the best performance, confirming the effectiveness of SCSP.
 
@@ -154,19 +154,19 @@ Thank you for your insightful comments. We will address your concerns below.
 
 ---
 
-**`W4:`** Time and memory overhead.
+**`W4:` Time and memory overhead.**
 
 **`R4:`** On the Mistral model with an 8,192-token context length, the peak GPU memory usage of Vanilla Mean and Vanilla Mean + SCSP is 20.1 GiB and 23.3 GiB, respectively, indicating that the additional memory overhead is acceptable. Moreover, the increased latency of Echo + SCSP is primarily attributable to Echo itself. Our method introduces only approximately a 1.08× additional time overhead.
 
 ---
 
-**`W5:`** Application to bidirectional / fine-tuned encoders is under-specified.
+**`W5:` Application to bidirectional / fine-tuned encoders is under-specified.**
 
 **`R5:`** For these models, the difference is that bidirectional attention among tokens within each document is preserved. The prompt can still only attend to the tokens in the current chunk, while document tokens cannot attend to the prompt. SCSP is training-free, and all model parameters remain frozen. For NV-Embed, token selection is performed after latent-attention refinement.
 
 ---
 
-**`W6:`** Add run counts/variance, unify the configuration reporting, and fix the notation.
+**`W6:` Add run counts/variance, unify the configuration reporting, and fix the notation.**
 
 **`R6:`** Our method only involves inference, so the results are deterministic across runs. We follow the configurations described in Section 4.1. We do not extensively search over hyperparameters, so some configurations may yield better performance than others. We will also unify the notation throughout the paper.
 
@@ -185,13 +185,13 @@ Thank you for your insightful comments. We will address your concerns below.
 
 # Weaknesses
 
-**`W1:`** The precise definition of token importance scores is not fully provided.
+**`W1:` The precise definition of token importance scores is not fully provided.**
 
 **`R1:`** We would like to clarify the scoring procedure. First, we use the last token of each semantic compression prompt as the attention query and extract its attention weights to the original tokens in the corresponding chunk. Second, for each layer and head, these weights are normalized over the original chunk tokens only, excluding all prompt tokens. All prompt tokens are also excluded from token selection and final mean pooling. Third, each document token's importance score is the maximum of its normalized attention weights across all layers and heads.
 
 ---
 
-**`W2-1:`** The main results focus primarily on retrieval; tasks such as clustering, STS, and long-document classification are missing.
+**`W2-1:` The main results focus primarily on retrieval; tasks such as clustering, STS, and long-document classification are missing.**
 
 **`R2-1:`** Due to the limited availability of datasets for long-text tasks, we evaluated our method on retrieval-related datasets. Following your suggestion, we added long-document classification task and clustering task. We kept Mistral-7B-Instruct-v0.3 frozen and used the same SCSP settings as in Table 1 at 8,192 tokens. For SCOTUS, we trained a logistic regression classifier on 5,000 documents per dataset and evaluated it on each full test set. For BigPatent, we clustered 5,000 randomly sampled patents into nine groups using k-means and averaged the scores over five seeds. The experimental results demonstrate that SCSP is also effective for long-text classification and clustering.
 
@@ -203,25 +203,25 @@ Thank you for your insightful comments. We will address your concerns below.
 
 ---
 
-**`W2-2:`** Whether a length of 512 constitutes “long context” is also open to discussion.
+**`W2-2:` Whether a length of 512 constitutes “long context” is also open to discussion.**
 
 **`R2-2:`** We agree that 512 tokens does not constitute a long context. All datasets used in Table 1 have an average document length of at least 4,000 tokens, with QMSum and MultiFieldQA exceeding 10,000 tokens. The context length of 512 in the main experiments follows the setting adopted by HTP [1]. Tables 1 and 2 also report results at 8,192 tokens, while Figure 3(a) examines performance across context lengths. The results demonstrate that our method consistently achieves substantial performance improvements.
 
 ---
 
-**`W3:`** Whether SCSP is applied only to the document side?
+**`W3:` Whether SCSP is applied only to the document side?**
 
 **`R3:`** Yes. Since queries are typically short, SCSP is applied only to documents.
 
 ---
 
-**`W4:`** Variance and significance across multiple runs were not reported.
+**`W4:` Variance and significance across multiple runs were not reported.**
 
 **`R4:`** Since our method operates only at the inference stage and does not involve any training, the results are deterministic across runs. The substantial improvements in the main experiments demonstrate the effectiveness of our method. Nevertheless, we acknowledge that some individual components may indeed make only marginal contributions.
 
 ---
 
-**`W5-1:`** Qualitative analysis of selected tokens is lacking.
+**`W5-1:` Qualitative analysis of selected tokens is lacking.**
 
 **`R5:`** We analyzed 9,696,917 document tokens across the five datasets using Mistral-7B-Instruct-v0.3 at 8,192 tokens. We assigned each model token to exactly one category based on its spaCy part-of-speech tag and compared the distribution before and after SCSP selected 1,354,280 tokens. These results suggest that SCSP’s token selection is related to the semantic content carried by tokens. Compared with the original input, selected tokens contain higher proportions of common and proper nouns and lower proportions of pronouns, adpositions, and determiners.
 
@@ -242,7 +242,7 @@ Thank you for your insightful comments. We will address your concerns below.
 | Punctuation | 13.24% | 12.24% | -1.00% |
 | Other | 8.70% | 9.00% | +0.30% |
 
-**`W5-2:`** Whether the attention signals are influenced by attention sinks or positional biases.
+**`W5-2:` Whether the attention signals are influenced by attention sinks or positional biases.**
 
 **`R5:`** We further analyzed selection rates across ten relative-position intervals within each chunk. The final interval had the highest selection rate (32.31%), compared with 15.50% in the first interval and approximately 10–12% across most interior intervals. This indicates a clear preference for tokens near chunk endings. Under causal attention, later token representations can incorporate more preceding context, which may partly explain this pattern. Together with the part-of-speech analysis, these results suggest that SCSP’s token selection is associated with both lexical content and position within a chunk. Besides, the first and last tokens within each block are selected with probabilities of 66.68% and 98.78%, respectively.
 
