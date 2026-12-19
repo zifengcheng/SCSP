@@ -236,7 +236,7 @@ Although we designed SCSP for retrieval, it improved both accuracy and macro-F1 
 
 **`W5:`** Qualitative analysis of selected tokens is lacking.
 
-**`R5:`** We analyzed 9,696,917 document tokens across the five datasets using Mistral-7B-Instruct-v0.3 at 8,192 tokens. We assigned each model token to exactly one category based on its spaCy part-of-speech tag and compared the distribution before and after SCSP selected 1,354,280 tokens.
+**`R5:`** We analyzed 9,696,917 document tokens across the five datasets using Mistral-7B-Instruct-v0.3 at 8,192 tokens. We assigned each model token to exactly one category based on its spaCy part-of-speech tag and compared the distribution before and after SCSP selected 1,354,280 tokens. These results suggest that SCSP’s token selection is related to the semantic content carried by tokens. Compared with the original input, selected tokens contain higher proportions of common and proper nouns and lower proportions of pronouns, adpositions, and determiners.
 
 | Category | All tokens | Selected tokens | Change (pp) |
 |---|---:|---:|---:|
@@ -254,12 +254,6 @@ Although we designed SCSP for retrieval, it improved both accuracy and macro-F1 
 | Particles | 2.07% | 3.45% | +1.38 |
 | Punctuation | 13.24% | 12.24% | -1.00 |
 | Other | 8.70% | 9.00% | +0.30 |
-
-“Other” includes interjections, symbols, whitespace, and unclassified tokens. Changes are computed in percentage points before rounding.
-
-Nouns accounted for a larger share of selected tokens than of the original text in all five datasets. Across the five datasets combined, their share rose from 32.47% to 40.52%. Proper nouns showed the largest increase of any category, from 17.26% to 22.68%, even though SCSP uses no part-of-speech rules.
-
-Punctuation accounted for 12.24% of selected tokens, slightly below its 13.24% share of the input. A sentence-final punctuation mark can attend to the entire preceding sentence in a causal model, so its hidden state may carry useful information about that sentence.
 
 ---
 
